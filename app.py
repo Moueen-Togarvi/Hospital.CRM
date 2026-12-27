@@ -210,6 +210,10 @@ def ensure_initial_admin():
             import secrets
             initial_password = os.environ.get('ADMIN_INITIAL_PASSWORD', '').strip()
             generated = not initial_password
+            if generated and os.environ.get('VERCEL'):
+                # A random password would only end up in short-lived logs
+                print("No admin created: set ADMIN_INITIAL_PASSWORD in the project settings and redeploy.")
+                return
             if generated:
                 initial_password = secrets.token_urlsafe(12)
 
