@@ -189,15 +189,10 @@ def register_auth_api_routes(
             return jsonify({"error": "Email service not configured"}), 500
 
         user = mongo.db.users.find_one({"username": username})
-        if not user:
-            return jsonify({"error": "No account found for that username."}), 404
-
-        registered_email = normalize_email(user.get('email'))
-        if not registered_email:
-            return jsonify({"error": "No email is set for this account. Contact an admin."}), 400
-
-        if registered_email != email:
-            return jsonify({"error": "Username and email do not match our records."}), 400
+        registered_email = normalize_email(user.get('email')) if user else None
+        if not registered_email or registered_email != email:
+            # Same answer as a successful request, so accounts cannot be probed
+            return jsonify({"message": "If those details match an account, a reset link has been sent."})
 
         token = serializer.dumps({"user_id": str(user['_id']), "email": registered_email}, salt="password-reset")
         sent = send_password_reset_email(registered_email, user.get('name', user['username']), token)

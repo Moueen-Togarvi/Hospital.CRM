@@ -1,3 +1,5 @@
+import os
+import base64
 from datetime import datetime
 from pathlib import Path
 
@@ -100,25 +102,33 @@ def register_system_api_routes(
         if image_format not in _ALLOWED_LOGO_FORMATS:
             return jsonify({'error': 'Only PNG, JPEG, GIF, or WEBP images are allowed'}), 400
 
-        upload_dir = Path(app.root_path) / 'static' / 'uploads'
-        upload_dir.mkdir(parents=True, exist_ok=True)
+        if os.environ.get('VERCEL'):
+            # Read-only filesystem: keep the (small) logo in the database
+            data = logo_file.stream.read()
+            if len(data) > 500 * 1024:
+                return jsonify({'error': 'Logo must be 500 KB or smaller'}), 400
+            logo_url = f"data:image/{image_format.lower()};base64,{base64.b64encode(data).decode()}"
+        else:
+            upload_dir = Path(app.root_path) / 'static' / 'uploads'
+            upload_dir.mkdir(parents=True, exist_ok=True)
 
-        suffix = _ALLOWED_LOGO_FORMATS[image_format]
-        filename = f"site-logo-{datetime.utcnow().strftime('%Y%m%d%H%M%S%f')}{suffix}"
-        target = upload_dir / filename
-        logo_file.save(target)
-        if target.stat().st_size == 0:
-            target.unlink(missing_ok=True)
-            return jsonify({'error': 'Uploaded logo file is empty'}), 400
+            suffix = _ALLOWED_LOGO_FORMATS[image_format]
+            filename = f"site-logo-{datetime.utcnow().strftime('%Y%m%d%H%M%S%f')}{suffix}"
+            target = upload_dir / filename
+            logo_file.save(target)
+            if target.stat().st_size == 0:
+                target.unlink(missing_ok=True)
+                return jsonify({'error': 'Uploaded logo file is empty'}), 400
 
-        for old_file in upload_dir.glob('site-logo-*'):
-            if old_file != target:
-                try:
-                    old_file.unlink()
-                except OSError:
-                    pass
+            for old_file in upload_dir.glob('site-logo-*'):
+                if old_file != target:
+                    try:
+                        old_file.unlink()
+                    except OSError:
+                        pass
 
-        logo_url = f"/static/uploads/{filename}"
+            logo_url = f"/static/uploads/{filename}"
+
         profile = save_site_profile(mongo, {'logo_url': logo_url}, get_current_user_id())
         return jsonify({'message': 'Logo uploaded successfully', 'profile': profile})
 

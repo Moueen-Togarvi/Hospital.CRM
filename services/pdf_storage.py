@@ -11,7 +11,8 @@ from datetime import datetime
 logger = logging.getLogger(__name__)
 
 PDF_STORAGE = os.getenv('PDF_STORAGE', 'local')
-PDF_LOCAL_DIR = os.path.join(os.path.dirname(__file__), '..', 'generated_pdfs')
+PDF_LOCAL_DIR = ('/tmp/generated_pdfs' if os.getenv('VERCEL')
+                 else os.path.join(os.path.dirname(__file__), '..', 'generated_pdfs'))
 
 
 def store_pdf(pdf_bytes: bytes, filename: str = None) -> tuple[str, str | None]:

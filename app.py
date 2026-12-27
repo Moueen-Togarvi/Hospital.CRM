@@ -7,11 +7,15 @@ from email.message import EmailMessage
 import smtplib
 import ssl
 import os
+from pathlib import Path
+import db
 from dotenv import load_dotenv
+from psycopg.errors import UniqueViolation
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_talisman import Talisman
 from flask_cors import CORS
+from werkzeug.middleware.proxy_fix import ProxyFix
 import jwt
 import redis
 from rq import Queue, Retry
@@ -52,6 +56,7 @@ from routes.users_page import register_user_page_routes
 from routes.system_api import register_system_api_routes
 from services.encryption import encrypt_data, decrypt_data
 from services.site_profile import get_site_profile
+from services.no_redis import InlineQueue, PostgresStore
 from utils import calculate_prorated_fee
 
 def _env_bool(name, default=True):
@@ -66,6 +71,9 @@ _cors_origins_raw = os.environ.get("CORS_ALLOWED_ORIGINS", "").strip()
 CORS_ALLOWED_ORIGINS = [origin.strip() for origin in _cors_origins_raw.split(",") if origin.strip()]
 
 app = Flask(__name__)
+# One reverse proxy in front (Vercel/Render): use the real client IP and scheme
+if os.environ.get("VERCEL"):
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 if CORS_ALLOWED_ORIGINS:
     CORS(app, origins=CORS_ALLOWED_ORIGINS, supports_credentials=True)
 # else: no cross-origin API access is enabled. This app's own frontend calls
@@ -103,8 +111,10 @@ def _rate_limit_defaults():
     return [limit.strip() for limit in raw_limits.split(",") if limit.strip()]
 
 
-redis_url = os.environ.get('REDIS_URL', 'redis://localhost:6379/0')
-redis_conn = redis.from_url(redis_url)
+# Redis is optional: without REDIS_URL, Postgres and in-request jobs are used instead.
+redis_url = os.environ.get('REDIS_URL', '').strip()
+
+
 class RetryQueue(Queue):
     """Applies a default retry policy to every enqueued job (transient
     WhatsApp/PDF failures previously just failed silently with no re-queue),
@@ -115,13 +125,18 @@ class RetryQueue(Queue):
         return super().enqueue(f, *args, **kwargs)
 
 
-task_queue = RetryQueue(connection=redis_conn)
+if redis_url:
+    redis_conn = redis.from_url(redis_url)
+    task_queue = RetryQueue(connection=redis_conn)
+else:
+    redis_conn = PostgresStore()
+    task_queue = InlineQueue()
 
 limiter = Limiter(
     get_remote_address,
     app=app,
     default_limits=_rate_limit_defaults(),
-    storage_uri=redis_url,
+    storage_uri=redis_url or 'memory://',
     enabled=_env_bool("RATE_LIMIT_ENABLED", True),
 )
 
@@ -206,12 +221,28 @@ def ensure_initial_admin():
                 'email': os.environ.get('ADMIN_EMAIL', 'admin@example.com').strip().lower(),
                 'created_at': datetime.now()
             }
-            mongo.db.users.insert_one(admin_user)
+            try:
+                mongo.db.users.insert_one(admin_user)
+            except UniqueViolation:
+                return  # another instance created it first
             if generated:
                 print(f"Initial Admin user 'ImranSaab' created. Generated password: {initial_password}")
                 print("Set ADMIN_INITIAL_PASSWORD in .env to control this instead. Change this password after first login.")
             else:
                 print("Initial Admin user 'ImranSaab' created with ADMIN_INITIAL_PASSWORD from environment.")
+
+def ensure_schema():
+    """Create the tables on a brand-new (empty) database."""
+    if not check_db():
+        return
+    schema = (Path(__file__).parent / 'schema.sql').read_text()
+    with db._conn() as conn:
+        # One transaction plus a lock, so parallel cold starts cannot collide
+        conn.execute("SELECT pg_advisory_xact_lock(727001)")
+        if conn.execute("SELECT to_regclass('public.users') AS t").fetchone()['t'] is None:
+            conn.execute(schema)
+            print("Database schema created.")
+
 
 def create_indices():
     """Ensure essential database indices exist for performance."""
@@ -259,6 +290,7 @@ def create_indices():
 
 # Run initial setup outside of request context
 with app.app_context():
+    ensure_schema()
     ensure_initial_admin()
     create_indices()
 
