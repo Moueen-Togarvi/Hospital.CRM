@@ -35,6 +35,12 @@ def seed():
     db.users.insert_many(users)
     print("Users seeded.")
 
+    seed_sample_data(db)
+    print("\n--- All Collections Seeded Successfully ---")
+
+
+def seed_sample_data(db, admin="ImranSaab", doctor="doctor1", psychologist="psych1"):
+    """Add sample patients, employees and accounts. Deletes nothing."""
     # 3. Seed Patients
     patients_data = [
         {
@@ -100,35 +106,35 @@ def seed():
 
     # 7. Seed Expenses
     expenses_data = [
-        {"type": "outgoing", "amount": 5000, "category": "Kitchen", "note": "Weekly Grocery", "date": datetime.now() - timedelta(days=3), "recorded_by": "ImranSaab"},
-        {"type": "outgoing", "amount": 2000, "category": "Electricity", "note": "Bill payment", "date": datetime.now() - timedelta(days=10), "recorded_by": "ImranSaab"},
-        {"type": "incoming", "amount": 10000, "category": "Donation", "note": "Anonymous donor", "date": datetime.now() - timedelta(days=15), "recorded_by": "ImranSaab"},
-        {"type": "incoming", "amount": 25000, "category": "Patient Fee", "note": "Fee for Ali Ahmed", "patient_id": str(patient_ids[0]), "date": datetime.now() - timedelta(days=5), "recorded_by": "ImranSaab"},
+        {"type": "outgoing", "amount": 5000, "category": "Kitchen", "note": "Weekly Grocery", "date": datetime.now() - timedelta(days=3), "recorded_by": admin},
+        {"type": "outgoing", "amount": 2000, "category": "Electricity", "note": "Bill payment", "date": datetime.now() - timedelta(days=10), "recorded_by": admin},
+        {"type": "incoming", "amount": 10000, "category": "Donation", "note": "Anonymous donor", "date": datetime.now() - timedelta(days=15), "recorded_by": admin},
+        {"type": "incoming", "amount": 25000, "category": "Patient Fee", "note": "Fee for Ali Ahmed", "patient_id": str(patient_ids[0]), "date": datetime.now() - timedelta(days=5), "recorded_by": admin},
     ]
     db.expenses.insert_many(expenses_data)
     print("Expenses seeded.")
 
     # 8. Seed Canteen Sales
     canteen_sales = [
-        {"patient_id": str(patient_ids[0]), "amount": 150, "item": "Tea", "date": datetime.now() - timedelta(days=1), "recorded_by": "ImranSaab"},
-        {"patient_id": str(patient_ids[0]), "amount": 500, "item": "Lunch", "date": datetime.now() - timedelta(days=2), "recorded_by": "ImranSaab"},
-        {"patient_id": str(patient_ids[1]), "amount": 200, "item": "Cigarettes", "date": datetime.now() - timedelta(days=1), "recorded_by": "ImranSaab"},
+        {"patient_id": str(patient_ids[0]), "amount": 150, "item": "Tea", "date": datetime.now() - timedelta(days=1), "recorded_by": admin},
+        {"patient_id": str(patient_ids[0]), "amount": 500, "item": "Lunch", "date": datetime.now() - timedelta(days=2), "recorded_by": admin},
+        {"patient_id": str(patient_ids[1]), "amount": 200, "item": "Cigarettes", "date": datetime.now() - timedelta(days=1), "recorded_by": admin},
     ]
     db.canteen_sales.insert_many(canteen_sales)
     print("Canteen sales seeded.")
 
     # 9. Seed Psych Sessions
     psych_sessions = [
-        {"psychologist_id": "psych1", "date": datetime.now() - timedelta(days=1), "patient_ids": [str(patient_ids[0])], "note": "Patient showing progress.", "created_by": "psych1"},
-        {"psychologist_id": "psych1", "date": datetime.now(), "patient_ids": [str(patient_ids[1])], "note": "Initial assessment done.", "created_by": "psych1"},
+        {"psychologist_id": psychologist, "date": datetime.now() - timedelta(days=1), "patient_ids": [str(patient_ids[0])], "note": "Patient showing progress.", "created_by": psychologist},
+        {"psychologist_id": psychologist, "date": datetime.now(), "patient_ids": [str(patient_ids[1])], "note": "Initial assessment done.", "created_by": psychologist},
     ]
     db.psych_sessions.insert_many(psych_sessions)
     print("Psych sessions seeded.")
 
     # 10. Seed Patient Records
     patient_records = [
-        {"patient_id": str(patient_ids[0]), "type": "session_note", "text": "Patient is responding well to therapy.", "date": datetime.now() - timedelta(days=10), "recorded_by": "psych1"},
-        {"patient_id": str(patient_ids[0]), "type": "medical_record", "title": "Vitals", "details": "Blood pressure normal.", "date": datetime.now() - timedelta(days=5), "recorded_by": "doctor1"},
+        {"patient_id": str(patient_ids[0]), "type": "session_note", "text": "Patient is responding well to therapy.", "date": datetime.now() - timedelta(days=10), "recorded_by": psychologist},
+        {"patient_id": str(patient_ids[0]), "type": "medical_record", "title": "Vitals", "details": "Blood pressure normal.", "date": datetime.now() - timedelta(days=5), "recorded_by": doctor},
     ]
     db.patient_records.insert_many(patient_records)
     print("Patient records seeded.")
@@ -140,8 +146,6 @@ def seed():
     ]
     db.utility_bills.insert_many(utility_bills)
     print("Utility bills seeded.")
-
-    print("\n--- All Collections Seeded Successfully ---")
 
 
 if __name__ == "__main__":

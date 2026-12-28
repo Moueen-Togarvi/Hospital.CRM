@@ -217,6 +217,42 @@
   transform: none;
 }
 
+.demo-login {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #d5e0d3;
+}
+
+.demo-login p {
+  margin-bottom: 10px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #60736a;
+}
+
+.demo-login-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 8px;
+}
+
+.demo-login-btn {
+  min-height: 38px;
+  padding: 4px 8px;
+  border: 1px solid #b9cbb8;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #34573f;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.demo-login-btn:hover {
+  background: #eef4ec;
+}
+
 .login-help-text {
   margin-top: 22px;
   text-align: center;

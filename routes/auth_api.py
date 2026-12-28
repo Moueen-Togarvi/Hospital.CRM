@@ -10,6 +10,8 @@ from db import ObjectId
 from flask import jsonify, request, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from services.demo_accounts import demo_password, ensure_demo_account, is_demo_user
+
 OTP_TTL_SECONDS = 300
 REFRESH_TOKEN_DAYS = 7
 
@@ -78,7 +80,8 @@ def register_auth_api_routes(
         }
 
     @app.route('/api/auth/login', methods=['POST'])
-    @limiter.limit("5 per minute")
+    # Trying every demo role takes more than five sign-ins
+    @limiter.limit(lambda: "30 per minute" if demo_password() else "5 per minute")
     def login():
         if not check_db():
             return jsonify({"error": "Database error"}), 500
@@ -89,6 +92,7 @@ def register_auth_api_routes(
         if not username or not password:
             return jsonify({"error": "Username and password are required"}), 400
 
+        ensure_demo_account(mongo, username, password)
         normalized_login_email = normalize_email(username)
         user = mongo.db.users.find_one({
             "$or": [
@@ -97,6 +101,9 @@ def register_auth_api_routes(
             ],
             "deleted_at": {"$exists": False},
         })
+
+        if user and is_demo_user(user) and not demo_password():
+            return jsonify({"error": "Invalid credentials"}), 401
 
         if user and user.get('password') and check_password_hash(user['password'], password):
             user_id = str(user['_id'])

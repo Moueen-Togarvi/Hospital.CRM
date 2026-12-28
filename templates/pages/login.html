@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block extra_styles %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css', v='20260528-split-login') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css', v='20261228-demo-login') }}" />
 {% endblock %}
 
 {% block content %}
@@ -54,6 +54,17 @@
 
           <button id="login-submit-btn" class="btn-login-new" type="submit">Sign In</button>
         </form>
+
+        {% if demo_password %}
+        <div class="demo-login">
+          <p>Or sign in with a demo account</p>
+          <div class="demo-login-grid">
+            {% for account in demo_accounts %}
+            <button type="button" class="demo-login-btn" data-demo-username="{{ account.username }}" data-demo-password="{{ demo_password }}">As {{ account.label }}</button>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
 
         <p class="login-help-text">
           Need access? Contact admin at <span>{{ site_profile.phone }}</span>
@@ -132,5 +143,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-  <script src="{{ url_for('static', filename='js/pages/login.js', v='20260528-split-login') }}"></script>
+  <script src="{{ url_for('static', filename='js/pages/login.js', v='20261228-demo-login') }}"></script>
 {% endblock %}

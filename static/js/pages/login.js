@@ -123,6 +123,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  document.querySelectorAll('[data-demo-username]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (loginSubmitBtn.disabled) return;
+      document.getElementById('login-username').value = button.dataset.demoUsername;
+      passwordInput.value = button.dataset.demoPassword;
+      loginForm.requestSubmit();
+    });
+  });
+
   if (forgotForm) {
     forgotForm.addEventListener('submit', async (event) => {
       event.preventDefault();

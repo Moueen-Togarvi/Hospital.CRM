@@ -55,6 +55,7 @@ from routes.users_api import register_user_api_routes
 from routes.users_page import register_user_page_routes
 from routes.system_api import register_system_api_routes
 from services.encryption import encrypt_data, decrypt_data
+from services.demo_accounts import DEMO_ACCOUNTS, DEMO_EMAIL_DOMAIN, demo_password, seed_demo_hospital
 from services.site_profile import get_site_profile
 from services.no_redis import InlineQueue, PostgresStore
 from utils import calculate_prorated_fee
@@ -206,7 +207,8 @@ def ensure_initial_admin():
     reaches a real deployment.
     """
     if check_db():
-        if mongo.db.users.count_documents({}) == 0:
+        demo_emails = [account["username"] + DEMO_EMAIL_DOMAIN for account in DEMO_ACCOUNTS]
+        if mongo.db.users.count_documents({}) == mongo.db.users.count_documents({"email": {"$in": demo_emails}}):
             import secrets
             initial_password = os.environ.get('ADMIN_INITIAL_PASSWORD', '').strip()
             generated = not initial_password
@@ -296,12 +298,18 @@ def create_indices():
 with app.app_context():
     ensure_schema()
     ensure_initial_admin()
+    if check_db():
+        seed_demo_hospital(mongo)
     create_indices()
 
 
 @app.context_processor
 def inject_site_profile():
-    return {"site_profile": get_site_profile(mongo)}
+    return {
+        "site_profile": get_site_profile(mongo),
+        "demo_password": demo_password(),
+        "demo_accounts": DEMO_ACCOUNTS,
+    }
 
 
 @app.after_request

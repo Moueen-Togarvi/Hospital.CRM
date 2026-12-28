@@ -455,8 +455,9 @@ class Collection:
         results = cursor._execute()
         return results[0] if results else None
 
-    def find(self, filter=None, projection=None):
-        return Cursor(self.name, filter, projection)
+    def find(self, filter=None, projection=None, sort=None):
+        cursor = Cursor(self.name, filter, projection)
+        return cursor.sort(sort) if sort else cursor
 
     def count_documents(self, filter=None):
         params = []
